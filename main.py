@@ -1,14 +1,18 @@
 import argparse
+import os
 
 import numpy as np
-from matplotlib import pyplot as plt
 from scipy.optimize import fmin_powell
 
 from HFSolver import HFSolver
 
 
+def as_scalar(value):
+    return float(np.asarray(value).reshape(-1)[0])
+
+
 def optimization_function(r_ab, rho, hf_solver):
-    return hf_solver.SCF(rho, r_ab)[0]
+    return hf_solver.SCF(rho, as_scalar(r_ab))[0]
 
 
 def main():
@@ -47,6 +51,14 @@ def main():
     energies = [hf_solver.SCF(rho, r)[0] for r in r_range]
 
     if args.plot:
+        cache_root = os.path.join(os.getcwd(), ".cache")
+        os.makedirs(cache_root, exist_ok=True)
+        os.environ.setdefault("MPLCONFIGDIR", os.path.join(cache_root, "matplotlib"))
+        os.environ.setdefault("XDG_CACHE_HOME", cache_root)
+        import matplotlib
+
+        matplotlib.use("QtAgg")
+        from matplotlib import pyplot as plt
         plt.plot(r_range, energies, "r--")
         plt.xlabel("R_AB")
         plt.ylabel("Energy")
@@ -56,8 +68,9 @@ def main():
     # https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.fmin_powell.html
     # fmin_powell needs a function to minimize that returns one value.
     r_ab_min = fmin_powell(optimization_function, 1.0, args=(rho, hf_solver), disp=False)
-    print("Minimal radius:", float(np.asarray(r_ab_min)))
-    energy, _ = hf_solver.SCF(rho, float(np.asarray(r_ab_min)))
+    r_ab_min = as_scalar(r_ab_min)
+    print("Minimal radius:", r_ab_min)
+    energy, _ = hf_solver.SCF(rho, r_ab_min)
     print("Energy at minimal radius:", energy)
 
 

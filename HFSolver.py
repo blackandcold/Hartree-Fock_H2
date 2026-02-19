@@ -16,10 +16,13 @@ class HFSolver:
     def CalculateNuclearRepulsion(self, R_AB):
         return (1*1./R_AB)  # Z_n is 1, it only depends on R_AB
 
+    def _as_scalar(self, value):
+        return float(np.asarray(value).reshape(-1)[0])
+
     def CalculateTotalEnergy(self, eigenValues, R_AB, rho, simpleHamiltonian):
         totalE = 0.
 
-        totalE = sum(rho.transpose() * simpleHamiltonian)  # 1/2 * 2 * h_rs * P_rs
+        totalE = np.sum(rho.transpose() * simpleHamiltonian)  # 1/2 * 2 * h_rs * P_rs
 
         for i in range(self.numberOfElectrons):
             totalE = totalE + (0.5 * eigenValues[round(i/2)])  # i/2 is always 0 here for H2 since we only take half the electrons into account (Angabe!)
@@ -101,6 +104,7 @@ class HFSolver:
         return simpleHamiltonian
 
     def SCF(self, rho, R_AB):
+        R_AB = self._as_scalar(R_AB)
         overlapMatrix = self.CalculateOverlapMatrix(R_AB)
         simpleHamiltonian = self.CalculateSimpleHamiltonian(R_AB, overlapMatrix)
         Qpqrs = self.CalcualteTwoEIntegral(overlapMatrix, R_AB)
